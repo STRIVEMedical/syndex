@@ -6,8 +6,9 @@
 #include <Adafruit_BNO08x.h>
 #include <cmath>
 
-#define BNO_RX_PIN 16  // ESP32 RX <- BNO085 TX
-#define BNO_TX_PIN 17  // ESP32 TX -> BNO085 RX
+// In UART mode the breakout reuses its I2C labels:
+#define BNO_RX_PIN 16  // ESP32 RX <- BNO085 "SDA" (sensor data out)
+#define BNO_TX_PIN 17  // ESP32 TX -> BNO085 "SCL" (sensor data in)
 
 namespace {
 
