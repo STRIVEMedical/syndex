@@ -74,7 +74,19 @@ foreach(tgt syndex_base syndex_calibrate)
   endif()
 endforeach()
 
-# Camera capture is only needed by the base program for now.
 if(LIBCAMERA_FOUND)
   target_link_libraries(syndex_base PRIVATE PkgConfig::LIBCAMERA)
+endif()
+
+# Hardware check: grab one stereo pair, save it and run the LED detector (Pi only).
+if(LIBCAMERA_FOUND AND OpenCV_FOUND)
+  add_executable(syndex_capture_test tools/capture_test.cpp src/camera.cpp src/led_detect.cpp)
+  target_include_directories(syndex_capture_test PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/include ${OpenCV_INCLUDE_DIRS})
+  target_link_libraries(syndex_capture_test PRIVATE ${OpenCV_LIBS} PkgConfig::LIBCAMERA)
+
+  # On the Pi the calibration tool can also take the checkerboard pictures.
+  target_sources(syndex_calibrate PRIVATE src/camera.cpp)
+  target_compile_definitions(syndex_calibrate PRIVATE SYNDEX_HAS_CAMERA)
+  target_link_libraries(syndex_calibrate PRIVATE PkgConfig::LIBCAMERA)
 endif()
