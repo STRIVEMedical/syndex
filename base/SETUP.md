@@ -70,18 +70,58 @@ sudo nmcli connection modify SynDexAP connection.autoconnect yes
 ## 5. Bluetooth serial link to the laptop
 
 The Unity laptop talks to the Pi over Bluetooth Classic serial (SPP/RFCOMM). On Windows the Pi
-shows up as a COM port, so Unity uses plain serial with V1-style framing + CRC.
+shows up as a COM port. The link carries plain text lines (`IMU ...`, `POS ...`, `ERR ...` from the
+Pi, `CMD <id>` from Unity; full protocol in `base/include/unity_link.h`). The V1-style binary
+framing + CRC is not used on this link yet.
 
-- **TODO:** install BlueZ + `libbluetooth-dev` (`sudo apt install -y bluez libbluetooth-dev`, also
-  in `setup.sh`).
-- **TODO:** make the Pi discoverable and pairable.
-- **TODO:** register the Serial Port (SPP) service.
-- **TODO:** pair the laptop from Windows Bluetooth settings.
-- Link code: `base/src/unity_link.cpp` (Pi, text lines `POS x y z` / `CMD id` over `/dev/rfcomm0`)
-  and `unity/PiBluetoothLinkSimple.cs` (Unity; needs .NET Framework API compatibility level).
-  After pairing, run `sudo rfcomm watch hci0 1` on the Pi, start Unity (set `portName`), then run
-  `base/build/syndex_unity_link_test` to see a fake position arrive in Unity.
-- **TODO:** find the COM port Windows assigns to the Pi (Device Manager / Bluetooth "More options").
+Code: `base/src/unity_link.cpp` (Pi side) and, in the Unity repo (`Software`, Simulator-based
+branch), `Assets/Scripts/Bluetooth/` (see `unity/README.md`).
+
+### 5.1 One-time setup on the Pi
+
+```
+sudo base/scripts/bt_spp_setup.sh --service
+```
+
+This installs BlueZ if needed, runs `bluetoothd --compat`, registers the Serial Port service on
+RFCOMM channel 1, makes the Pi discoverable as `SynDex-Base`, opens a 120 s pairing window, and
+(with `--service`) enables `syndex-rfcomm.service`, which keeps `rfcomm watch hci0 1` running so
+`/dev/rfcomm0` appears whenever the laptop connects. Without `--service`, run
+`sudo rfcomm watch hci0 1` by hand before each test.
+
+Your user must be in the `dialout` group to open `/dev/rfcomm0` (`sudo usermod -aG dialout $USER`,
+then log out and in).
+
+### 5.2 Pair the Windows laptop
+
+1. While the script's pairing window is open: Settings > Bluetooth & devices > Add device >
+   Bluetooth > `SynDex-Base`.
+2. Settings > Bluetooth & devices > Devices > More Bluetooth settings > COM Ports. Note the
+   **Outgoing** port for `SynDex-Base` (if there is none: Add... > Outgoing > SynDex-Base > Serial
+   Port). Unity and the test client open this port; opening it is what makes Windows connect.
+3. Only one program can hold the COM port: close the test client before starting Unity, and
+   vice versa.
+
+### 5.3 Test, in stages
+
+Build first: `cmake -S base -B base/build && cmake --build base/build`.
+
+1. **Link only, no handle:** on the Pi run `base/build/syndex_imu_bridge --fake` (two fake handles,
+   50 Hz each). On the laptop run `python tools/bt_serial_test_client.py --port COM5 --cmd 1`
+   (`pip install pyserial`): both handles should show ~50 Hz and the Pi should print `got CMD 1`.
+   Then close the client and press Play in Unity (Simulator branch; see `unity/README.md`).
+2. **Full IMU path:** flash the handle with the `handle-imu-link-test` env (joins `SynDexAP`), then
+   on the Pi run `base/build/syndex_imu_bridge` (no `--fake`). No handle hardware? Run
+   `python3 tools/fake_handle.py --id 0 --host <Pi IP>` from any machine on `SynDexAP` (or on the Pi
+   itself with the default `--host 127.0.0.1`) to exercise the real UDP path.
+
+While no handle is sending, the bridge sends `ERR no handle data` every 2 s, so Unity can tell
+"Bluetooth up, handle down" apart from "Bluetooth down".
+
+Local test without any Bluetooth (any Linux machine): `socat pty,raw,echo=0,link=/tmp/rfcomm0
+pty,raw,echo=0,link=/tmp/laptop`, then `syndex_imu_bridge --port /tmp/rfcomm0` and
+`bt_serial_test_client.py --port /tmp/laptop`.
+
 - Fallback (note only, not built): if Bluetooth is too slow, the laptop joins the Pi's network
   with a USB WiFi adapter and the Unity link uses UDP instead.
 

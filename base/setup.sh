@@ -13,8 +13,8 @@ sudo apt install -y cmake build-essential pkg-config libcamera-dev libopencv-dev
 # 3. WiFi access point for the handles only (2.4 GHz, fixed address)
 # TODO
 
-# 4. Bluetooth serial link to the laptop (BlueZ, SPP service, pairing)
-# TODO
+# 4. Bluetooth serial link to the laptop (BlueZ, SPP service, pairing): see SETUP.md section 5
+sudo "$(dirname "$0")/scripts/bt_spp_setup.sh" --service
 
 # 5. Build the base program (cmake -S base -B base/build && cmake --build base/build)
 # TODO

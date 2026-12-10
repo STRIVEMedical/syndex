@@ -64,6 +64,10 @@ void handleLine(const std::string& line) {
 
 }  // namespace
 
+void unityLinkSetPort(const char* path) {
+    if (path && *path) kPort = path;
+}
+
 bool unityLinkBegin() {
     if (g_fd >= 0) return true;
     // Non-blocking so reading never stalls the main loop.

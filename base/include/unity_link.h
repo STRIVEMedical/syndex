@@ -11,18 +11,24 @@
 // if CRC protection is needed. Fallback if Bluetooth is too slow: the laptop joins the Pi's
 // network with a USB WiFi adapter and this link runs over UDP instead.
 //
-// Pi setup: `sudo rfcomm watch hci0 1` must be running so /dev/rfcomm0 appears once Unity
-// connects (see SETUP.md section 5). Unity side: unity/PiBluetoothLinkSimple.cs.
+// Pi setup: run base/scripts/bt_spp_setup.sh once, then `sudo rfcomm watch hci0 1` must be
+// running so /dev/rfcomm0 appears once Unity connects (see SETUP.md section 5).
+// Unity side: Assets/Scripts/Bluetooth/ in the Unity project (see unity/README.md).
 //
 // For: Base (Raspberry Pi 5)
 
 #ifndef UNITY_LINK_H
 #define UNITY_LINK_H
 
-// Open /dev/rfcomm0 (non-blocking, raw). Returns false if it does not exist yet.
+// Use a different serial device instead of /dev/rfcomm0 (e.g. a socat pty for local testing).
+// Call before unityLinkBegin(); the string must stay valid for the program's lifetime.
+void unityLinkSetPort(const char* path);
+
+// Open the serial device (default /dev/rfcomm0; non-blocking, raw). Returns false if it does not
+// exist yet.
 bool unityLinkBegin();
 
-// Wait until /dev/rfcomm0 can be opened (the laptop has connected), or time out.
+// Wait until the serial device can be opened (the laptop has connected), or time out.
 bool unityLinkWaitForConnection(int timeoutMs = 30000);
 
 // Send the newest handle position. Returns false if not connected or the write failed.
