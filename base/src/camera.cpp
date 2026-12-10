@@ -150,8 +150,7 @@ struct Camera::Impl {
             c.set(lc::controls::ExposureTime, owner->settings.exposureUs);
             c.set(lc::controls::AnalogueGain, owner->settings.gain);
             const int64_t frameUs = 1000000 / owner->settings.frameRate;
-            c.set(lc::controls::FrameDurationLimits,
-                  lc::Span<const int64_t, 2>({frameUs, frameUs}));
+            c.set(lc::controls::FrameDurationLimits, {frameUs, frameUs});
         }
     };
 
